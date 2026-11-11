@@ -454,41 +454,147 @@ public sealed class WorkspaceViewModelTests : IDisposable
 
 
 
-   // ---------------------------------------------------------------- active strip
+   // ---------------------------------------------------------------- the table's default order (#168)
 
-   [Fact]
-   public async Task ActiveRepos_TracksInFlightRows_AndEmptiesWhenTheRunEnds()
+   private static string[] TableOrder(WorkspaceViewModel vm) => [.. vm.FilteredRepos.Select(r => r.Name)];
+
+
+
+   /// <summary>A clone per repository that waits until the test lets that repository go (or fails it).</summary>
+   private Dictionary<string, TaskCompletionSource> GateEachClone(params string[] names)
    {
-      var gateAlpha = new TaskCompletionSource();
-      var gateBravo = new TaskCompletionSource();
+      Dictionary<string, TaskCompletionSource> gates = names.ToDictionary(n => n, _ => new TaskCompletionSource(), StringComparer.Ordinal);
       _git.CloneHandler = async (url, path, token, onProgress, ct) =>
       {
-         Task gate = string.Equals(Path.GetFileName(path), "alpha", StringComparison.Ordinal) ? gateAlpha.Task : gateBravo.Task;
          // CancellationToken.None: the gates must not be cancelable — the timeout is the safety valve.
-         await gate.WaitAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
+         await gates[Path.GetFileName(path)].Task.WaitAsync(TimeSpan.FromSeconds(30), CancellationToken.None);
       };
-      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("alpha"), Repo("bravo")); // concurrency 1
+      return gates;
+   }
+
+
+
+   [Fact]
+   public async Task WhileASyncRuns_TheRowInFlightIsOnTop_ThenTheFinishedOnes_TheLatestFirst_ThenTheOnesWaiting()
+   {
+      Dictionary<string, TaskCompletionSource> gates = GateEachClone("alpha", "bravo", "charlie", "delta");
+      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("alpha"), Repo("bravo"), Repo("charlie"), Repo("delta")); // concurrency 1
       var byName = vm.Repos.ToDictionary(r => r.Name, StringComparer.Ordinal);
-      Assert.Empty(vm.ActiveRepos);
 
       Task run = vm.SyncCommand.ExecuteAsync(null);
-      await WaitUntilAsync(
-          () => byName["alpha"].Status == SyncStatus.Cloning && vm.ActiveRepos.Count == 1,
-          "alpha to enter the active strip");
-      Assert.Equal("alpha", Assert.Single(vm.ActiveRepos).Name); // bounded by parallelism (1)
+      await WaitUntilAsync(() => byName["alpha"].Status == SyncStatus.Cloning, "alpha to start");
+      Assert.Equal(["alpha", "bravo", "charlie", "delta"], TableOrder(vm));
 
-      gateAlpha.SetResult();
-      await WaitUntilAsync(
-          () => byName["bravo"].Status == SyncStatus.Cloning && vm.ActiveRepos.Count == 1,
-          "alpha to leave and bravo to enter the active strip");
-      Assert.Equal("bravo", Assert.Single(vm.ActiveRepos).Name); // alpha was removed on Done
+      gates["alpha"].SetResult();
+      await WaitUntilAsync(() => byName["bravo"].Status == SyncStatus.Cloning, "bravo to start");
+      Assert.Equal(["bravo", "alpha", "charlie", "delta"], TableOrder(vm)); // in flight, finished, waiting
 
-      gateBravo.SetResult();
+      gates["bravo"].SetResult();
+      await WaitUntilAsync(() => byName["charlie"].Status == SyncStatus.Cloning, "charlie to start");
+      Assert.Equal(["charlie", "bravo", "alpha", "delta"], TableOrder(vm)); // bravo finished after alpha: it is above it
+
+      gates["charlie"].SetResult();
+      gates["delta"].SetResult();
       await run;
 
-      Assert.Empty(vm.ActiveRepos); // cleared when the run ends
+      // The run is over: by name again, and every row is in the table exactly once.
+      Assert.Equal(["alpha", "bravo", "charlie", "delta"], TableOrder(vm));
       Assert.All(vm.Repos, r => Assert.Equal(SyncStatus.Done, r.Status));
+   }
 
+
+
+   [Fact]
+   public async Task AFailedRow_IsBelowTheOnesInFlight_WhileTheSyncRuns_AndFirstWhenItIsOver()
+   {
+      Dictionary<string, TaskCompletionSource> gates = GateEachClone("alpha", "bravo", "charlie");
+      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("alpha"), Repo("bravo"), Repo("charlie")); // concurrency 1
+      var byName = vm.Repos.ToDictionary(r => r.Name, StringComparer.Ordinal);
+
+      Task run = vm.SyncCommand.ExecuteAsync(null);
+      await WaitUntilAsync(() => byName["alpha"].Status == SyncStatus.Cloning, "alpha to start");
+      gates["alpha"].SetResult();
+      await WaitUntilAsync(() => byName["bravo"].Status == SyncStatus.Cloning, "bravo to start");
+      gates["bravo"].SetException(new InvalidOperationException("boom"));
+      await WaitUntilAsync(() => byName["charlie"].Status == SyncStatus.Cloning, "charlie to start");
+
+      Assert.Equal(["charlie", "bravo", "alpha"], TableOrder(vm)); // in flight, failed, finished
+
+      gates["charlie"].SetResult();
+      await run;
+
+      Assert.Equal(["bravo", "alpha", "charlie"], TableOrder(vm)); // the failed one first, then by name
+   }
+
+
+
+   [Fact]
+   public async Task TheDefaultOrder_IsByName_WhateverOrderTheRepositoriesWereListedIn()
+   {
+      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("charlie"), Repo("Alpha"), Repo("bravo"));
+
+      Assert.Equal(["Alpha", "bravo", "charlie"], TableOrder(vm));
+      Assert.Null(vm.SortColumn);
+   }
+
+
+
+   [Fact]
+   public async Task AColumnTheUserChose_Wins_AndAThirdClickOnIt_ReturnsToTheDefaultOrder()
+   {
+      Dictionary<string, TaskCompletionSource> gates = GateEachClone("alpha", "bravo", "charlie");
+      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("alpha"), Repo("bravo"), Repo("charlie")); // concurrency 1
+      var byName = vm.Repos.ToDictionary(r => r.Name, StringComparer.Ordinal);
+
+      vm.SortCommand.Execute("Name");
+      vm.SortCommand.Execute("Name");
+      Assert.Equal("Name", vm.SortColumn);
+      Assert.True(vm.SortDescending);
+      Assert.Equal(["charlie", "bravo", "alpha"], TableOrder(vm));
+
+      // With a column chosen, a sync does not move the rows. It takes them in the
+      // table's order, so charlie is first, and when it is done bravo runs where it is.
+      Task run = vm.SyncCommand.ExecuteAsync(null);
+      await WaitUntilAsync(() => byName["charlie"].Status == SyncStatus.Cloning, "charlie to start");
+      gates["charlie"].SetResult();
+      await WaitUntilAsync(() => byName["bravo"].Status == SyncStatus.Cloning, "bravo to start");
+      Assert.Equal(["charlie", "bravo", "alpha"], TableOrder(vm));
+
+      // The third click gives the column up: the default order is back, with the row
+      // in flight on top, then the finished one, then the one still waiting.
+      vm.SortCommand.Execute("Name");
+      Assert.Null(vm.SortColumn);
+      Assert.False(vm.SortDescending);
+      Assert.Equal(["bravo", "charlie", "alpha"], TableOrder(vm));
+
+      gates["bravo"].SetResult();
+      gates["alpha"].SetResult();
+      await run;
+      Assert.Equal(["alpha", "bravo", "charlie"], TableOrder(vm));
+   }
+
+
+
+   [Fact]
+   public async Task AFilter_KeepsTheDefaultOrder_AndARowThatLeavesItAndReturns_ComesBackInItsPlace()
+   {
+      Dictionary<string, TaskCompletionSource> gates = GateEachClone("alpha", "bravo", "charlie");
+      WorkspaceViewModel vm = await CreateLoadedViewModelAsync(Repo("alpha"), Repo("bravo"), Repo("charlie")); // concurrency 1
+      var byName = vm.Repos.ToDictionary(r => r.Name, StringComparer.Ordinal);
+
+      vm.Filter = RepoFilter.Pending;
+      Task run = vm.SyncCommand.ExecuteAsync(null);
+      await WaitUntilAsync(() => byName["alpha"].Status == SyncStatus.Cloning, "alpha to start");
+      Assert.Equal(["bravo", "charlie"], TableOrder(vm)); // alpha is no longer waiting
+
+      vm.Filter = RepoFilter.All;
+      Assert.Equal(["alpha", "bravo", "charlie"], TableOrder(vm));
+
+      gates["alpha"].SetResult();
+      gates["bravo"].SetResult();
+      gates["charlie"].SetResult();
+      await run;
+      Assert.Equal(["alpha", "bravo", "charlie"], TableOrder(vm));
    }
 
 
@@ -1364,8 +1470,9 @@ public sealed class WorkspaceViewModelTests : IDisposable
       vm.Filter = RepoFilter.Pending;
       Assert.Equal(["delta"], vm.FilteredRepos.Select(r => r.Name), StringComparer.Ordinal);
 
+      // Everything again, in the default order: in flight, failed, then the rest (#168).
       vm.Filter = RepoFilter.All;
-      Assert.Equal(["alpha", "bravo", "charlie", "delta"], vm.FilteredRepos.Select(r => r.Name), StringComparer.Ordinal);
+      Assert.Equal(["bravo", "charlie", "alpha", "delta"], vm.FilteredRepos.Select(r => r.Name), StringComparer.Ordinal);
    }
 
 
@@ -1408,8 +1515,12 @@ public sealed class WorkspaceViewModelTests : IDisposable
       actions.Clear();
       await vm.SyncCommand.ExecuteAsync(null);
 
+      // Each failure was inserted as it happened. Only when the run is over does the
+      // table change its order as a whole (the latest first becomes by name, #168).
       Assert.Equal(["alpha", "delta"], vm.FilteredRepos.Select(r => r.Name), StringComparer.Ordinal);
-      Assert.DoesNotContain(System.Collections.Specialized.NotifyCollectionChangedAction.Reset, actions);
+      Assert.Equal(
+          [System.Collections.Specialized.NotifyCollectionChangedAction.Add, System.Collections.Specialized.NotifyCollectionChangedAction.Add],
+          actions.Take(2));
    }
 
 
@@ -2812,5 +2923,53 @@ public sealed class WorkspaceViewModelTests : IDisposable
       Assert.Equal(RunResultKind.Error, vm.ResultKind);
       Assert.Equal("There is no token: enter one in the token box.", vm.ResultMessage);
       Assert.Empty(_git.CloneCalls);
+   }
+
+
+
+   // ---------------------------------------------------------------- progress in batches (#167)
+
+   [Fact]
+   public void ByDefault_ProgressReachesTheWindowInBatches()
+   {
+      IProgress<RepoProgress> progress = WorkspaceViewModel.DefaultProgress(_ => { });
+
+      using BatchedRepoProgress batched = Assert.IsType<BatchedRepoProgress>(progress);
+   }
+
+
+
+   [Fact]
+   public async Task WithBatchedProgress_EveryRowIsFinal_WhenTheRunIsOver_WithoutWaitingForTheNextBatch()
+   {
+      // A batch that would only be delivered in an hour, to a window that never gets
+      // to it: whatever the rows show at the end, the end of the run put there.
+      var time = new ManualTime();
+      var window = new PumpedContext();
+      _lister.Repositories = [Repo("alpha"), Repo("bravo"), Repo("charlie")];
+      _git.CloneHandler = (_, path, _, _, _) =>
+          string.Equals(Path.GetFileName(path), "bravo", StringComparison.Ordinal)
+              ? Task.FromException(new InvalidOperationException("boom"))
+              : Task.CompletedTask;
+      WorkspaceViewModel vm = Track(new WorkspaceViewModel(
+          _lister, _git, _orgs,
+          handler => new BatchedRepoProgress(handler, window, TimeSpan.FromHours(1), time),
+          TimeSpan.FromMilliseconds(1), new NullActivityLog(), wsl: _wsl));
+      vm.Organization = "acme";
+      vm.Token = "token-1234567890";
+      await WaitUntilAsync(() => vm.StatusText.Length > 0, "org lookup to settle");
+      vm.TargetFolder = NewTempFolder();
+      await vm.LoadReposCommand.ExecuteAsync(null);
+
+      await vm.SyncCommand.ExecuteAsync(null);
+
+      Assert.Equal(0, window.Waiting);
+      Assert.True(Assert.Single(time.Timers).IsDisposed);
+      Assert.Equal(
+          [("bravo", SyncStatus.Failed), ("alpha", SyncStatus.Done), ("charlie", SyncStatus.Done)],
+          vm.FilteredRepos.Select(r => (r.Name, r.Status)));
+      Assert.Equal(3, vm.CompletedCount);
+      Assert.True(vm.HasFailedRepos);
+      Assert.Equal(RunResultKind.PartialFailure, vm.ResultKind);
    }
 }

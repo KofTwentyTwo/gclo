@@ -22,8 +22,8 @@ namespace gclo;
 /// <summary>
 /// One sync workspace in two visual states: a centered connect card until the first
 /// successful load, then a connection chip plus the hero repository table with its
-/// attached toolbar (filter, options, refresh, sync), the pinned active strip, and
-/// the results InfoBar. Hosted by <see cref="MainWindow"/>'s navigation shell —
+/// attached toolbar (filter, options, refresh, sync) and the results InfoBar; the
+/// rows in flight sit at the top of the table. Hosted by <see cref="MainWindow"/>'s navigation shell —
 /// one instance per saved account plus one for the pinned Quick Sync entry. Pages
 /// (and their view models) are cached by the shell, so a running sync keeps going
 /// while another workspace is displayed.
@@ -492,6 +492,26 @@ public sealed partial class WorkspacePage : UserControl
       var dialog = new PathRecoveryDialog(item.Name, paths, ViewModel.IsWslCloneAvailable) { XamlRoot = XamlRoot };
       await DialogGuard.ShowAsync(dialog);
       return dialog.Decision; // blocked by another open dialog reads as dismissed
+   }
+
+
+
+   /// <summary>Label of the result bar's one action: retry when something failed, otherwise the folder.</summary>
+   public string ResultActionLabel(bool hasFailedRepos) => hasFailedRepos ? "Retry failed" : "Open folder";
+
+
+
+   /// <summary>The result bar's action, as labeled by <see cref="ResultActionLabel"/>.</summary>
+   private void ResultActionButton_Click(object sender, RoutedEventArgs e)
+   {
+      if(ViewModel.HasFailedRepos)
+      {
+         ViewModel.RetryFailedCommand.Execute(null);
+      }
+      else
+      {
+         OpenFolderButton_Click(sender, e);
+      }
    }
 
 
