@@ -1,0 +1,26 @@
+# gclo
+
+Level: Installed by others
+
+Read [AGENTS.workflow.md](AGENTS.workflow.md) before starting. The project rules there apply to every agent.
+
+Use `KofTwentyTwo/standards` on `main` at `~/.local/share/standards`. For a fresh copy, run `git clone --depth 1 --branch main git@git.kof22.com:KofTwentyTwo/standards.git ../kof-standards` in bash.
+Read `CORE.md`, `practice/agents.md`, `code/README.md` and `practice/changes.md`. For the files you change, see `code/csharp.md`, `code/shell.md`.
+
+## Commands
+
+```bash
+dotnet build gclo.slnx -p:Platform=x64 -warnaserror && dotnet test gclo.Engine.Tests && dotnet test gclo.Cli.Tests
+```
+
+## Map
+
+`gclo.Engine/` owns repository updates. `gclo.ViewModels/` connects UI state and the CLI has separate tests.
+
+## Traps
+
+Use offline fixtures for sync tests and protect local edits. UI tests need an idle Windows desktop.
+
+## Differences
+
+Link every change to an issue. Maintainers handle merges, tags and publication.
