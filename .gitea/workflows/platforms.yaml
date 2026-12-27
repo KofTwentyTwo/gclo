@@ -1,0 +1,38 @@
+---
+################################################
+# Copyright (c) 2026 James Maes (KofTwentyTwo) #
+# SPDX-License-Identifier: MIT                 #
+################################################
+name: platforms
+"on":
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    uses: self:KofTwentyTwo/ci-workflows/.gitea/workflows/lint.yaml@7e820fbe810f93de5c97f7bb1fff8d30a490021a  # v1
+    with:
+      commands: |
+        standards=$(mktemp -d)
+        trap 'rm -rf -- "$standards"' EXIT
+        revision=d8b16dc19b4a3e747e44d5a429567e76821c4a85
+        git init -q "$standards"
+        git -C "$standards" fetch -q --depth 1 https://git.kof22.com/KofTwentyTwo/standards.git "$revision"
+        git -C "$standards" checkout -q --detach "$revision"
+        git -C "$standards" rev-parse HEAD
+        python3 -I - "$standards/tools" <<'PY'
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, sys.argv[1])
+        from check import Repository, check_platforms
+
+        repo = Repository(Path.cwd(), "HEAD")
+        if "App: cross-platform" not in repo.text("AGENTS.md").splitlines():
+            sys.exit("Restore App: cross-platform in AGENTS.md")
+        errors = [finding.message for finding in check_platforms(repo)]
+        if errors:
+            sys.exit("\n".join(errors))
+        PY

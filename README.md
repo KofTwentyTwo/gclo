@@ -23,6 +23,8 @@
   <img src="docs/images/gclo-sync.png" width="860" alt="gclo mid-sync: overall progress bar, an active-repo strip, and per-repository status with a Cloning row at 15%" />
 </p>
 
+[Platforms](docs/platforms.md) · Supported features, builds and verification
+
 ## Download & install
 
 All builds are published on the project's [**Releases** page](https://git.kof22.com/KofTwentyTwo/gclo/releases).

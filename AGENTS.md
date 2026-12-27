@@ -1,6 +1,9 @@
 # gclo
 
 Level: Installed by others
+App: cross-platform
+
+Read [`practice/cross-platform-apps.md`](https://git.kof22.com/KofTwentyTwo/standards/src/commit/d8b16dc19b4a3e747e44d5a429567e76821c4a85/practice/cross-platform-apps.md) and [the platform guide](docs/platforms.md).
 
 Read [AGENTS.workflow.md](AGENTS.workflow.md) before starting. The project rules there apply to every agent.
 
