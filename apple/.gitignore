@@ -1,0 +1,5 @@
+/.build/
+/.swiftpm/
+/Gclo.xcodeproj/
+/DerivedData/
+/.native/

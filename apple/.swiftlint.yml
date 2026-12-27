@@ -1,0 +1,35 @@
+######################################################################################
+# KofTwentyTwo SwiftLint configuration. CI runs `swiftlint --strict`.                #
+# Layout comes from swift-format (.swift-format: 3-space indent). Braces stay on the #
+# same line: neither swift-format nor SwiftLint can enforce next-line braces.        #
+# SwiftLint's layout rules that would fight swift-format are disabled.               #
+######################################################################################
+disabled_rules:
+  - line_length
+  - trailing_comma
+  - opening_brace
+  - vertical_whitespace
+  - indentation_width
+opt_in_rules:
+  - explicit_init
+  - fatal_error_message
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - no_magic_numbers
+  - prefer_self_in_static_references
+  - sorted_imports
+  - unowned_variable_capture
+  - todo
+analyzer_rules:
+  - unused_declaration
+  - unused_import
+custom_rules:
+  no_print:
+    name: "Structured logging"
+    regex: '^\s*(print|debugPrint|NSLog)\('
+    message: "Use os.Logger (Kingsrook logging rule), not print/NSLog."
+    severity: error
+excluded:
+  - .build
+  - DerivedData
+  - "**/Generated"

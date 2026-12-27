@@ -164,3 +164,19 @@ the session whenever connection fields change. The host validates the endpoint,
 retains tokens only in memory, rejects out-of-range or duplicate row numbers and never
 takes a clone URL from the UI. The engine still checks paths and origins. Forge and repository failures are escaped and redacted. Unexpected errors
 return fixed messages across the C boundary.
+
+## Apple windows and Shortcuts
+
+The Shortcut opens a window without arguments. In-app commands use a fixed
+vocabulary. Session credentials stay in secure fields and memory. Listing uses
+an ephemeral HTTPS session with redirects disabled and locally constructed
+pages. GitHub Git access uses a separate credential for github.com. A Gitea
+login and token are bound to the selected HTTPS authority. Clone addresses
+use validated owner and name segments. Ignore server-supplied clone URLs.
+
+The serial Git worker uses a fresh private directory, rejects redirects and
+links, and checks ancestry and a fingerprint of the original before publishing
+an update. Previous versions remain in Application Support. The app relies on
+sandbox isolation against concurrent writers. Snapshots can exhaust storage,
+and blocking requests can delay cancellation. Do not log server payloads,
+paths or credentials. Verify transport patches and license notices before release.

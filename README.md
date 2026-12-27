@@ -25,6 +25,10 @@
 
 [Platforms](docs/platforms.md) · Supported features, builds and verification
 
+Build the native [Mac](macos/README.md) and [iPhone and iPad](ios/README.md)
+previews from the [shared Apple package](apple/README.md). They list repositories
+visible to your account and sync selected rows into app storage.
+
 From a source build, run `gclo tui --org contoso --target ./mirror --dry-run` to
 [choose repositories with the keyboard](docs/CLI.md#select-repositories-in-a-terminal)
 on Windows, macOS or Linux. Omit `--dry-run` to sync the selection.
@@ -258,6 +262,9 @@ To debug the app in Visual Studio, open `gclo.slnx`, set `gclo` as the startup p
 | Project | Description |
 | --- | --- |
 | [`tui`](tui/README.md) | Desktop keyboard picker built into the CLI |
+| [`apple`](apple/README.md) | Shared Swift package for listing, commands and Git snapshots |
+| [`macos`](macos/README.md) | Native Mac window |
+| [`ios`](ios/README.md) | Universal iPhone and iPad app |
 | [`linux`](linux/README.md) | Qt 6 Quick Sync window and Debian development package |
 | [`core`](core/README.md) | Native desktop host and versioned window interface |
 | [`gclo`](gclo/README.md) | WinUI 3 desktop app (unpackaged) — XAML, dialogs, pickers, and update plumbing only; no business logic |
