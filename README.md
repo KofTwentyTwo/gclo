@@ -14,7 +14,7 @@
 | | |
 | --- | --- |
 | **Tier** | Product (see the [KofTwentyTwo standards scope](https://github.com/KofTwentyTwo/standards/blob/main/policies/README.md#scope)) |
-| **Standards** | Conforms to [KofTwentyTwo standards](https://github.com/KofTwentyTwo/standards) `main@855cf44` (pre-1.0 draft); conformance tracked in [#62](https://git.kof22.com/KofTwentyTwo/gclo/issues/62) |
+| **Standards** | [KofTwentyTwo standards](https://git.kof22.com/KofTwentyTwo/standards) · Adoption tracked in [#62](https://git.kof22.com/KofTwentyTwo/gclo/issues/62) |
 | **Latest release** | [Releases](https://git.kof22.com/KofTwentyTwo/gclo/releases/latest) |
 
 **gclo** (**G**it **C**lone **L**arge **O**rganizations) mirrors every repository of a GitHub organization or user account, or of one on a Gitea server, into a local folder in one pass: it clones the repositories that are missing and fast-forwards the ones that already exist, with live per-repo progress and bounded parallelism. It ships as a Windows 11 desktop app (WinUI 3) and a scriptable CLI built on the same engine.
@@ -32,9 +32,16 @@ on Windows, macOS or Linux. Omit `--dry-run` to sync the selection.
 The [Linux preview](linux/README.md) includes Quick Sync and an unsigned Debian
 development package. Build it locally from source.
 
-## Download & install
+## Quick start
 
-All builds are published on the project's [**Releases** page](https://git.kof22.com/KofTwentyTwo/gclo/releases).
+On Windows, install gclo, open [Quick Sync](#using-the-gui) and choose a service.
+Enter a [read-only token](#getting-a-token) and an organization, load the list
+and check your selection before syncing to an empty folder. For a command-line
+preview, see [Using the CLI](#using-the-cli).
+
+### Download & install
+
+Windows releases are published on the project's [**Releases** page](https://git.kof22.com/KofTwentyTwo/gclo/releases).
 
 **Desktop app (GUI)** — download and run `gclo-stable-Setup.exe`. It installs per-user (no admin rights needed) and updates itself in-app via **Help > Check for updates**. A portable build (`gclo-stable-Portable.zip`) is also attached to each release; portable builds do not self-update.
 
@@ -134,6 +141,8 @@ On launch, gclo shows a brief branded splash and then opens where you left off: 
 
 **Updates:** Help > Check for updates… downloads and applies the latest release for your channel from the project's releases on git.kof22.com. Versions up to 1.1.0 look for updates on GitHub; if they do not find 1.2.0 there, install it once by hand, and it updates itself from then on. Self-update is only available in installed builds (not the portable zip or a local debug build).
 
+## Settings
+
 ### Saved accounts
 
 Quick Sync is ad-hoc — no token is saved. Once a connection has loaded its repositories, a bar above the table offers **Save as account…**. For organizations you sync regularly, **Add account** stores a reusable profile: a name, where the repositories are, the organization, target folder, and parallelism, with the token kept in the Windows Credential Manager (never in a file). The first step asks where the repositories are: **GitHub** or **Gitea**, and for Gitea the address of the server (HTTPS only; a Forgejo server works the same way). The token of the next step is checked with that place and sent nowhere else, and an account stays on the place it was added for: to move one, delete it and add it again. Each account gets its own entry in the navigation pane and its own workspace; **Sync all** runs every saved account in turn. A status bar above the workspace is there for the whole pass, whichever workspace is on screen: it says which account is syncing, which of how many, and how far along it is, takes you to that account, and holds the result when the pass is over. The pane shows each account's live status as well. **Cancel sync all** stops the pass after the account that is syncing, and the result says how many accounts were not started. An account that could not be synced (it has no token, or its repositories could not be loaded) is marked in the pane and counted as needing attention, so a pass in which it was left out does not read as a success. An account's token is changed with **Edit account…** on the account's page (**Edit…** in the pane's menu); the token box on an account's page takes no input. Sync all syncs the repositories each account's page lists: **Refresh** on that page picks up repositories created since it was loaded.
@@ -219,7 +228,9 @@ Full reference — all options, output streams, Ctrl+C behavior, and more exampl
 
 The engine lists every repository through the GitHub REST API (Octokit, paginated 100 per page), then runs the set through `Parallel.ForEachAsync` bounded by the parallelism setting. Git operations use LibGit2Sharp: missing repos are cloned with object-transfer progress; existing repos get a fetch from `origin` followed by a **fast-forward-only** merge — if a local branch has diverged from its upstream, the repo is reported Failed rather than auto-merged, so gclo never manufactures merge commits. An existing folder is only updated when its `origin` is the repository gclo listed: a same-named folder that is a clone of something else (a fork, another owner's repository, another host) is reported Failed and left untouched. A repository that was renamed or moved to another owner looks the same to gclo; the failure message gives the `git remote set-url` command that points the folder at its new URL. Archived repositories are included and sync normally. Every repo ends in exactly one terminal state — Done, Failed (with the error), or Canceled — and per-repo exceptions are contained so the rest of the run continues. The PAT is the only credential; on the git side it is sent as HTTPS basic credentials with username `x-access-token`, and only to the host the repository was listed on.
 
-## Build from source
+## Develop
+
+### Build from source
 
 Requirements: Windows 11 (or Windows 10 1809+), the [.NET 10 SDK](https://dotnet.microsoft.com/), and — for the desktop app — Visual Studio 2026 with the Windows App SDK / WinUI workload.
 
@@ -240,23 +251,35 @@ dotnet test
 
 To debug the app in Visual Studio, open `gclo.slnx`, set `gclo` as the startup project, select the `x64` platform, and press F5. Nothing is deployed as a package, so Windows Developer Mode is not needed.
 
-## Project layout
+## Layout
+
+### Project layout
 
 | Project | Description |
 | --- | --- |
+| [`tui`](tui/README.md) | Desktop keyboard picker built into the CLI |
 | [`linux`](linux/README.md) | Qt 6 Quick Sync window and Debian development package |
 | [`core`](core/README.md) | Native desktop host and versioned window interface |
-| `gclo` | WinUI 3 desktop app (unpackaged) — XAML, dialogs, pickers, and update plumbing only; no business logic |
-| `gclo.Cli` | Cross-platform command-line head over the engine ([docs/CLI.md](docs/CLI.md)) |
-| `gclo.Engine` | Core sync engine: `OrgSyncEngine`, Octokit-based listers, LibGit2Sharp git client, Windows path validation |
-| `gclo.ViewModels` | UI-framework-free view models and settings persistence, shared presentation logic |
+| [`gclo`](gclo/README.md) | WinUI 3 desktop app (unpackaged) — XAML, dialogs, pickers, and update plumbing only; no business logic |
+| [`gclo.Cli`](gclo.Cli/README.md) | Cross-platform command-line head over the engine ([docs/CLI.md](docs/CLI.md)) |
+| [`gclo.Engine`](gclo.Engine/README.md) | Core sync engine: `OrgSyncEngine`, Octokit-based listers, LibGit2Sharp git client, Windows path validation |
+| [`gclo.ViewModels`](gclo.ViewModels/README.md) | UI-framework-free view models and settings persistence, shared presentation logic |
 | `gclo.Engine.Tests` | xunit tests: engine (with fakes), real-git integration suite, and view-model tests |
 | `gclo.Cli.Tests` | xunit tests for the CLI, driving injectable command cores over fakes |
 | `gclo.UiTests` | FlaUI/UIA end-to-end tests that drive the real `gclo.exe` |
 
 Line coverage is held at **100%** for `gclo.Engine`, `gclo.ViewModels`, and `gclo` (the CLI), enforced in CI.
 
-## Support
+## Release
+
+Maintainers use the [release guide](docs/RELEASING.md) to publish
+[Windows releases](#download--install). Keep the previous
+verified portable build for rollback. Use the [platform guide](docs/platforms.md)
+to check which other clients are available from source.
+
+## Help
+
+### Support
 
 Only the latest release line receives fixes: the latest MINOR of the latest MAJOR gets all fixes, and when a new MAJOR ships the previous MAJOR's last MINOR gets security fixes for 6 months. Details, and how to report a vulnerability privately, are in [SECURITY.md](SECURITY.md).
 
