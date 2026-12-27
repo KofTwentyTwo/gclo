@@ -147,6 +147,14 @@ flowchart LR
 | 2026-11-11 | v1.2.0 (in work) | James Maes (@KofTwentyTwo) | T16 restated for a default token per place (#212): Settings holds one for GitHub and one for a Gitea server, each under a vault entry named after its place; `settings.json` holds the address of that server. The rule "the default token is a GitHub token" is replaced by "a default token is never used for another place than its own". |
 | 2026-11-11 | v1.2.0 (in work) | James Maes (@KofTwentyTwo) | One window per data folder (#216): the app holds `window.lock` in its data folder while its window is open, and a second start asks the open window to come to the front through a named event and ends. No new trust boundary: the file and the event are the user's own. A process running as the same user can hold the file (gclo then opens no window) or raise the event (the window comes to the front); such a process can already read and change everything gclo keeps (T6, T13). Nothing secret is in either. |
 
+## Linux window
+
+The Qt preview starts without a selected service. Editing a server or changing
+service clears the password field and drops the native session. The window
+copies replies before the C callback returns. Status messages use plain text.
+The development package loads the system Qt libraries and plugins. Install
+only from trusted packages and never run the window as root.
+
 ## Native desktop host
 
 The window library is trusted executable code. Install it alongside the host in a

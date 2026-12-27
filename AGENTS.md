@@ -24,6 +24,10 @@ dotnet build gclo.slnx -p:Platform=x64 -warnaserror && dotnet test gclo.Engine.T
 
 Use offline fixtures for sync tests and protect local edits. UI tests need an idle Windows desktop.
 
+On Linux run `./core/check.sh` and `./linux/package.sh` for ABI, Qt and package checks.
+
 ## Differences
 
 Link every change to an issue. Maintainers handle merges, tags and publication.
+Linux uses system Qt 6 Core, Gui, and Widgets under LGPL-3.0 for native controls.
+Run Linux checks locally until the shared desktop workflow exists. Docs CI alone cannot qualify a release.

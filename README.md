@@ -29,6 +29,9 @@ From a source build, run `gclo tui --org contoso --target ./mirror --dry-run` to
 [choose repositories with the keyboard](docs/CLI.md#select-repositories-in-a-terminal)
 on Windows, macOS or Linux. Omit `--dry-run` to sync the selection.
 
+The [Linux preview](linux/README.md) includes Quick Sync and an unsigned Debian
+development package. Build it locally from source.
+
 ## Download & install
 
 All builds are published on the project's [**Releases** page](https://git.kof22.com/KofTwentyTwo/gclo/releases).
@@ -241,6 +244,7 @@ To debug the app in Visual Studio, open `gclo.slnx`, set `gclo` as the startup p
 
 | Project | Description |
 | --- | --- |
+| [`linux`](linux/README.md) | Qt 6 Quick Sync window and Debian development package |
 | [`core`](core/README.md) | Native desktop host and versioned window interface |
 | `gclo` | WinUI 3 desktop app (unpackaged) — XAML, dialogs, pickers, and update plumbing only; no business logic |
 | `gclo.Cli` | Cross-platform command-line head over the engine ([docs/CLI.md](docs/CLI.md)) |

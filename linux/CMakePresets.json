@@ -1,0 +1,26 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "ci",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
+      }
+    }
+  ],
+  "buildPresets": [{"name": "ci", "configurePreset": "ci"}],
+  "testPresets": [{"name": "ci", "configurePreset": "ci", "output": {"outputOnFailure": true}}],
+  "workflowPresets": [
+    {
+      "name": "ci",
+      "steps": [
+        {"type": "configure", "name": "ci"},
+        {"type": "build", "name": "ci"},
+        {"type": "test", "name": "ci"}
+      ]
+    }
+  ]
+}

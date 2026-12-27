@@ -7,13 +7,17 @@ The Windows app and command share [repository operations](../gclo.Engine/) and
 
 | Task | Windows | macOS and Linux | iPhone and iPad |
 | --- | --- | --- | --- |
-| List and filter repositories | Quick Sync or command | Command built from source | No mobile host |
-| Clone and fast-forward | Window or command | Command built from source | No mobile host |
+| List and filter repositories | Quick Sync or command | Command on both, Linux window lists and selects | No mobile host |
+| Clone and fast-forward | Window or command | Command on both, Linux window | No mobile host |
 | Store a token | Windows Credential Manager | Use a token at run time | No mobile host |
 
 The source command on all three desktops includes the [interactive picker](../tui/README.md).
 It uses the same filters, token sources except stdin, and exit codes as sync.
-Mac and Linux have no native window here yet.
+The [Linux preview](../linux/README.md) adds the Qt window on Debian 13 x86-64.
+Choose a service, load an organization, uncheck one row, browse to the target
+and press Sync selected. Verify only checked rows are cloned. Change service
+and verify the credential and listing disappear. Stored accounts remain Windows-only.
+The Linux package is a local preview. The Mac window is still pending.
 
 ## Preview and sync
 
