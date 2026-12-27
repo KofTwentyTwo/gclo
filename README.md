@@ -241,6 +241,7 @@ To debug the app in Visual Studio, open `gclo.slnx`, set `gclo` as the startup p
 
 | Project | Description |
 | --- | --- |
+| [`core`](core/README.md) | Native desktop host and versioned window interface |
 | `gclo` | WinUI 3 desktop app (unpackaged) — XAML, dialogs, pickers, and update plumbing only; no business logic |
 | `gclo.Cli` | Cross-platform command-line head over the engine ([docs/CLI.md](docs/CLI.md)) |
 | `gclo.Engine` | Core sync engine: `OrgSyncEngine`, Octokit-based listers, LibGit2Sharp git client, Windows path validation |

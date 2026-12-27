@@ -146,3 +146,13 @@ flowchart LR
 | 2026-11-11 | v1.2.0 (in work) | James Maes (@KofTwentyTwo) | T16 extended for Quick Sync (#209): GitHub and Gitea are equal on the card the app opens on; nothing is preselected and nothing is sent without the user asking; `settings.json` now also holds the place Quick Sync last connected to (a server address, no token). |
 | 2026-11-11 | v1.2.0 (in work) | James Maes (@KofTwentyTwo) | T16 restated for a default token per place (#212): Settings holds one for GitHub and one for a Gitea server, each under a vault entry named after its place; `settings.json` holds the address of that server. The rule "the default token is a GitHub token" is replaced by "a default token is never used for another place than its own". |
 | 2026-11-11 | v1.2.0 (in work) | James Maes (@KofTwentyTwo) | One window per data folder (#216): the app holds `window.lock` in its data folder while its window is open, and a second start asks the open window to come to the front through a named event and ends. No new trust boundary: the file and the event are the user's own. A process running as the same user can hold the file (gclo then opens no window) or raise the event (the window comes to the front); such a process can already read and change everything gclo keeps (T6, T13). Nothing secret is in either. |
+
+## Native desktop host
+
+The window library is trusted executable code. Install it alongside the host in a
+directory writable only by the installer or user. The host loads the exact adjacent
+library and requires its versioned symbol. The UI must serialize requests and reset
+the session whenever connection fields change. The host validates the endpoint,
+retains tokens only in memory, rejects out-of-range or duplicate row numbers and never
+takes a clone URL from the UI. The engine still checks paths and origins. Forge and repository failures are escaped and redacted. Unexpected errors
+return fixed messages across the C boundary.

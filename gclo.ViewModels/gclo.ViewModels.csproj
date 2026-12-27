@@ -25,6 +25,7 @@
   <ItemGroup>
     <!-- The test suite exercises internal seams (vault error arms). -->
     <InternalsVisibleTo Include="gclo.Engine.Tests" />
+    <InternalsVisibleTo Include="gclo-desktop" />
   </ItemGroup>
 
 </Project>

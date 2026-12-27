@@ -4,6 +4,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="core/gclo.Native.csproj" />
   <Project Path="gclo.Cli/gclo.Cli.csproj" />
   <Project Path="gclo.Cli.Tests/gclo.Cli.Tests.csproj" />
   <Project Path="gclo.Engine.Tests/gclo.Engine.Tests.csproj" />

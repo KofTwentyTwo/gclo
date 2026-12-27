@@ -44,3 +44,6 @@ Follow the [.NET 10 build instructions](../README.md#build-from-source) and
 include the WinUI desktop app and a separate x64 CLI. Verify a clean install and an update
 on Windows 11, including saved accounts and command discovery. Keep stable and development
 profiles separate. On Mac and Linux verify the source build with `dotnet run --project gclo.Cli -- --help`.
+
+The [native desktop host](../core/README.md) is a build target for the Linux
+window. Its offline session tests cover both services, selection and invalid input.
