@@ -11,10 +11,16 @@ The Windows app and command share [repository operations](../gclo.Engine/) and
 | Clone and fast-forward | Window or command | Command built from source | No mobile host |
 | Store a token | Windows Credential Manager | Use a token at run time | No mobile host |
 
-The command is scriptable. There is no interactive terminal interface, mobile Shortcut or
-native Mac or Linux window in this repository.
+The source command on all three desktops includes the [interactive picker](../tui/README.md).
+It uses the same filters, token sources except stdin, and exit codes as sync.
+Mac and Linux have no native window here yet.
 
 ## Preview and sync
+
+For the interactive path, run `gclo tui --org contoso --target ./mirror --dry-run`.
+Press Space to exclude the first of two rows, then Enter. Only the second row
+should appear in the preview. Resize and repeat with Escape to check cancellation.
+See [offline picker tests](../gclo.Cli.Tests/RepositoryPickerTests.cs).
 
 In [Quick Sync](../README.md#using-the-gui), select the forge and organization, choose a target
 and load the list. Check the selection before pressing **Sync**. To preview in a script,

@@ -17,6 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../tui/RepositoryPicker.cs" Link="RepositoryPicker.cs" />
     <ProjectReference Include="..\gclo.Engine\gclo.Engine.csproj" />
     <ProjectReference Include="..\gclo.ViewModels\gclo.ViewModels.csproj" />
   </ItemGroup>

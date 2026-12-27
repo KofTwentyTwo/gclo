@@ -19,6 +19,14 @@ and git over HTTPS, with the token) and, in an installed build, the project's re
 server `git.kof22.com` to look for updates: anonymously, with no token and nothing
 about the user's accounts or repositories. It sends nothing anywhere else.
 
+### Interactive command
+
+The picker consumes keyboard events only on an interactive terminal. It rejects
+piped streams and standard-input tokens before resolving credentials. Repository
+names and targets pass through the same terminal escaping as command output.
+Selection keeps the original descriptors in memory. No repository name becomes
+a command, glob or new network address.
+
 ## 2. Actors and components
 
 | Actor or component | Description | Trust level |

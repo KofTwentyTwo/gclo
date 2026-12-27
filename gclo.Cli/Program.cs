@@ -27,6 +27,7 @@ internal static class Program
         Usage:
           gclo sync --org <name> --target <folder> [options]
           gclo sync --account <name> [options]
+          gclo tui --org <name> --target <folder> [options]
           gclo repos --org <name> [options]
           gclo orgs [options]
           gclo accounts [list|add|edit|remove] [options]
@@ -39,6 +40,7 @@ internal static class Program
                     saved account's settings and stored token. '--include',
                     '--exclude', and '--skip-archived' narrow the selection;
                     '--dry-run' shows it without syncing.
+          tui       Choose repositories interactively before syncing.
           repos     List the repositories a sync would see, with the same filters.
           orgs      List the account and organization logins the token can see.
           accounts  List, add, edit, or remove saved accounts (name, organization,
@@ -162,6 +164,13 @@ internal static class Program
       string[] rest = args[1..];
       switch(command)
       {
+         case "tui":
+            var picker = new RepositoryPicker(
+                Console.IsInputRedirected || Console.IsOutputRedirected,
+                () => (Console.WindowWidth, Console.WindowHeight),
+                () => Console.KeyAvailable ? Console.ReadKey(intercept: true).Key : null,
+                Console.Clear);
+            return SyncCommand.RunAsync(rest, cancellationToken, picker);
          case "sync":
             return SyncCommand.RunAsync(rest, cancellationToken);
          case "repos":
@@ -180,7 +189,7 @@ internal static class Program
                return Task.FromResult(ExitCodes.Success);
             }
             // 'gclo help sync' means 'gclo sync --help'; an unknown name is a usage error.
-            return rest[0] is "sync" or "repos" or "orgs" or "accounts"
+            return rest[0] is "sync" or "tui" or "repos" or "orgs" or "accounts"
                 ? RunAsync([rest[0], "--help"], cancellationToken)
                 : throw new CliUsageException($"Unknown command '{rest[0]}'.");
          case "--version":

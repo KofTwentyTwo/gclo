@@ -26,7 +26,7 @@ internal static class CancelKeyPolicy
    /// <param name="isReadingInput">Whether the process is waiting for a line on standard input right now.</param>
    /// <param name="alreadyRequested">Whether an earlier Ctrl+C was already held back.</param>
    public static bool HoldsBack(string? command, bool isReadingInput, bool alreadyRequested)
-       => !alreadyRequested && !isReadingInput && command is "sync" or "repos" or "orgs" or "accounts";
+       => !alreadyRequested && !isReadingInput && command is "sync" or "tui" or "repos" or "orgs" or "accounts";
 
 
 

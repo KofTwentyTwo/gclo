@@ -35,6 +35,11 @@ internal sealed class TokenOptions
 
 
 
+   /// <summary>The interactive picker needs standard input for keys.</summary>
+   public bool UsesStdin => _useStdin;
+
+
+
    /// <summary>
    /// True when any token option (--token-env, --token-file, --token-stdin,
    /// --use-default-token) was given. 'gclo sync --account' uses this to let an

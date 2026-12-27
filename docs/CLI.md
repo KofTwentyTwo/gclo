@@ -5,6 +5,23 @@ powers the gclo desktop app. It clones every repository of a GitHub organization
 (or user account), or of one on a Gitea server, into a local folder, and
 fast-forwards the ones that already exist there.
 
+## Select repositories in a terminal
+
+Run `gclo tui --org contoso --target ./mirror --dry-run` in an interactive terminal.
+Use the same token environment variable, forge, filters and target as [sync](#gclo-sync).
+On Windows you can also use `gclo tui --account work`. The command lists repositories
+once. The picker starts with every matching row selected.
+
+Move with Up and Down. Space toggles one row, A selects or clears all and H toggles
+help. Enter accepts a nonempty selection. With `--dry-run` you see the proposed
+actions. Omit it to clone and fast-forward. Q or Escape exits with 1 before sync.
+Ctrl+C cancels a run. An empty listing exits successfully without changing the target.
+
+Use `gclo sync` for automation. The picker rejects redirected input or output,
+`--token-stdin`, `--json` and `--json-lines` before looking up credentials.
+Run `gclo help tui` for the key bindings. Running `gclo` without a command prints
+a usage error and exits with 2.
+
 ## Building and running
 
 ```powershell

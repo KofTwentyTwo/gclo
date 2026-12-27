@@ -25,6 +25,10 @@
 
 [Platforms](docs/platforms.md) · Supported features, builds and verification
 
+From a source build, run `gclo tui --org contoso --target ./mirror --dry-run` to
+[choose repositories with the keyboard](docs/CLI.md#select-repositories-in-a-terminal)
+on Windows, macOS or Linux. Omit `--dry-run` to sync the selection.
+
 ## Download & install
 
 All builds are published on the project's [**Releases** page](https://git.kof22.com/KofTwentyTwo/gclo/releases).

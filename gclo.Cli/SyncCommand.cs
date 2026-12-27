@@ -148,7 +148,7 @@ internal static class SyncCommand
    /// Parses the sync options; null when --help was asked for (the help text has
    /// been printed). Usage mistakes throw <see cref="CliUsageException"/>.
    /// </summary>
-   private static SyncOptions? ParseOptions(string[] args)
+   private static SyncOptions? ParseOptions(string[] args, bool interactive)
    {
       var options = new SyncOptions();
       var reader = new OptionReader(args);
@@ -161,7 +161,7 @@ internal static class SyncCommand
          switch(reader.Current)
          {
             case "--help" or "-h":
-               Terminal.OutVerbatim(HelpText);
+               Terminal.OutVerbatim(interactive ? RepositoryPicker.Help : HelpText);
                return null;
             case "--org":
                options.Org = reader.RequireValue();
@@ -206,7 +206,7 @@ internal static class SyncCommand
                options.SanitizePaths = true;
                break;
             default:
-               throw new CliUsageException($"Unknown option '{reader.Current}' for 'gclo sync'.");
+               throw new CliUsageException($"Unknown option '{reader.Current}' for 'gclo {(interactive ? "tui" : "sync")}'.");
          }
       }
 
@@ -264,12 +264,12 @@ internal static class SyncCommand
    /// <summary>Composition root: wires the real listers of the forge the run names, the LibGit2 client, and the file log.</summary>
    [System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage(
        Justification = "Wires the real network/native collaborators; delegates to the covered core.")]
-   public static Task<int> RunAsync(string[] args, CancellationToken cancellationToken)
+   public static Task<int> RunAsync(string[] args, CancellationToken cancellationToken, RepositoryPicker? picker = null)
        => RunAsync(
            args,
            endpoint => endpoint.CreateRepositoryLister(), new LibGit2GitClient(), AccountsCommand.Open,
            new FileActivityLog(gclo.ViewModels.GcloPaths.LogDirectory),
-           cancellationToken);
+           cancellationToken, picker);
 
 
 
@@ -291,25 +291,21 @@ internal static class SyncCommand
        IGitClient git,
        Func<IActivityLog, (AccountsStore Store, ITokenVault Vault)> openAccounts,
        IActivityLog log,
-       CancellationToken cancellationToken)
+       CancellationToken cancellationToken, RepositoryPicker? picker = null)
    {
-      SyncOptions? options = ParseOptions(args);
+      SyncOptions? options = ParseOptions(args, picker is not null);
       if(options is null)
       {
          return ExitCodes.Success; // --help was printed
       }
       string? org = options.Org;
       string? target = options.Target;
-      string? accountName = options.AccountName;
       int? parallel = options.Parallel;
-      bool json = options.Json;
-      bool jsonLines = options.JsonLines;
-      bool quiet = options.Quiet;
       bool sanitizePaths = options.SanitizePaths;
       bool dryRun = options.DryRun;
       RepoFilterSpec filter = options.Filter;
-      TokenOptions tokenOptions = options.TokenOptions;
-      bool machineReadable = json || jsonLines;
+      bool machineReadable = options.Json || options.JsonLines;
+      picker?.Validate(machineReadable, options.TokenOptions.UsesStdin);
 
       try
       {
@@ -337,11 +333,15 @@ internal static class SyncCommand
          string targetRoot = target.Trim();
 
          log.Info($"sync started: org='{organization}', forge={endpoint}, target='{targetRoot}', parallel={effectiveParallel}, "
-             + $"filters={filter}, dryRun={dryRun}, sanitizePaths={sanitizePaths}, json={json}, jsonLines={jsonLines}, quiet={quiet}"
+             + $"filters={filter}, dryRun={dryRun}, sanitizePaths={sanitizePaths}, json={options.Json}, jsonLines={options.JsonLines}, quiet={options.Quiet}"
              + (account is null ? "" : $", account='{account.Name}'"));
 
-         string token = ResolveToken(tokenOptions, account, vault, endpoint.Kind);
+         string token = ResolveToken(options.TokenOptions, account, vault, endpoint.Kind);
 
+         if(picker is not null)
+         {
+            Terminal.Error("Listing repositories...");
+         }
          // List first (the desktop app's list-select-sync shape): filters and
          // --dry-run need the descriptors before anything runs, and the engine's
          // subset overload takes exactly that list.
@@ -370,6 +370,15 @@ internal static class SyncCommand
          {
             repositories = repositories.Where(filter.Matches).ToList();
          }
+         if(picker is not null && !canceledWhileListing)
+         {
+            IReadOnlyList<RepoDescriptor>? chosen = picker.Choose(repositories, targetRoot, dryRun, cancellationToken);
+            if(chosen is not { Count: > 0 })
+            {
+               return chosen is null ? ExitCodes.Partial : ExitCodes.Success;
+            }
+            repositories = chosen;
+         }
          log.Info($"sync: {listed} repositories listed, {repositories.Count} selected.");
 
          if(dryRun)
@@ -377,9 +386,9 @@ internal static class SyncCommand
             return EndDryRun(canceledWhileListing, repositories, git, targetRoot, machineReadable, log);
          }
 
-         OutputMode mode = jsonLines ? OutputMode.JsonLines
-             : json ? OutputMode.Json
-             : quiet ? OutputMode.Quiet
+         OutputMode mode = options.JsonLines ? OutputMode.JsonLines
+             : options.Json ? OutputMode.Json
+             : options.Quiet ? OutputMode.Quiet
              : OutputMode.Text;
          var printer = new ProgressPrinter(mode);
          var engine = new OrgSyncEngine(lister, git);
