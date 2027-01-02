@@ -23,4 +23,4 @@ Use offline fixtures for sync tests and protect local edits. UI tests need an id
 
 ## Differences
 
-Link every change to an issue. Maintainers handle merges, tags and publication.
+Link every change to an issue.
