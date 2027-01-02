@@ -68,7 +68,8 @@ pre-commit install --hook-type pre-commit --hook-type commit-msg
    header: pull requests are **squash-merged**, so the title becomes the commit
    message on `main`. Fill in the template: what, why, how it was tested.
 4. Every required check must pass, and every review thread must be resolved, before
-   the pull request merges. The maintainer merges; nobody pushes to `main` directly.
+   the pull request merges. An authorized agent or maintainer merges the current, cleared change.
+   Never push directly to `main`.
 
 ## What makes a contribution acceptable
 

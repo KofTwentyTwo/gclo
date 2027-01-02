@@ -160,11 +160,13 @@ together are the "Core": all logic lives there, under the coverage gate.
 
 - **Workflow:** GitHub Flow. Topic branch `<type>/<desc>` off `main`, Conventional
   Commit subjects and PR titles, `git commit -S -s` (signed + DCO), PR against `main`,
-  squash merge. Agents never push to `main`, merge, tag, release, publish, or change
-  repository settings (K22-AI-10).
+  squash merge. Never push directly to `main`.
+- Follow `practice/changes.md` for independent review before each commit and clearance before
+  each push. Agents squash-merge current, cleared PRs after all required checks and approvals.
+  Use protected workflows for authorized settings changes, tags and publication. Verify the result.
 - **Every change goes through an issue** on the project's tracker (`Closes #N`).
   `origin` is the Gitea repository at git.kof22.com (issues and pull requests with
-  `tea`); the `github` remote is a read-only copy. Tracking lives in Issues,
+  `gt`); the `github` remote is a read-only copy. Tracking lives in Issues,
   not in `TODO.md`.
 - **Code style:** Kingsrook layout (3-space indent, Allman braces, `if(` without a
   space, three blank lines between members, `///` on every type and member, `var`
